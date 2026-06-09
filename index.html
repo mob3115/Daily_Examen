@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a1410">
+<title>The Daily Examen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1410;
+    --ink-mid: #3d2f22;
+    --ink-light: #7a6a58;
+    --parchment: #f5efe3;
+    --parchment-dark: #ede4d0;
+    --parchment-deep: #e2d5bc;
+    --red-sin: #8b1a1a;
+    --red-mid: #c0392b;
+    --gold: #b8860b;
+    --gold-light: #d4a017;
+    --rule: rgba(26,20,16,0.18);
+    --rule-strong: rgba(26,20,16,0.35);
+  }
+
+  html, body {
+    height: 100%;
+    height: 100dvh;
+  }
+
+  body {
+    background: var(--parchment);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Aged paper texture */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 31px,
+      rgba(139,106,60,0.07) 31px,
+      rgba(139,106,60,0.07) 32px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .book {
+    background: transparent;
+    width: 100%;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .page-content {
+    position: relative;
+    z-index: 1;
+    padding: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* ——— HEADER ——— */
+  .book-header {
+    text-align: center;
+    border-bottom: 1.5px solid var(--rule-strong);
+    padding: 14px 20px 12px;
+    background: var(--parchment);
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+  }
+
+  .book-title {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--ink-light);
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+
+  .book-subtitle {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 20px;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+
+  .book-subtitle span {
+    color: var(--red-sin);
+  }
+
+  /* ——— NAV ——— */
+  .nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .nav-btn {
+    background: none;
+    border: 1px solid var(--rule-strong);
+    border-radius: 4px;
+    padding: 10px 18px;
+    font-family: 'IM Fell English', serif;
+    font-size: 20px;
+    color: var(--ink-mid);
+    cursor: pointer;
+    min-width: 52px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.12s;
+  }
+
+  .nav-btn:active { background: var(--parchment-deep); }
+
+  .date-display {
+    text-align: center;
+    flex: 1;
+    padding: 0 16px;
+  }
+
+  .date-day {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--ink-light);
+    text-transform: uppercase;
+  }
+
+  .date-full {
+    font-family: 'IM Fell English', serif;
+    font-size: 18px;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+
+  .date-full.today { color: var(--red-sin); }
+
+  .today-btn {
+    background: none;
+    border: none;
+    font-family: 'IM Fell English SC', serif;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    cursor: pointer;
+    padding: 2px 6px;
+    display: block;
+    margin: 2px auto 0;
+  }
+
+  /* ——— CALENDAR MINI ——— */
+  .calendar-toggle {
+    text-align: center;
+    margin-bottom: 12px;
+  }
+
+  .cal-toggle-btn {
+    background: none;
+    border: none;
+    font-family: 'IM Fell English SC', serif;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--ink-light);
+    cursor: pointer;
+    padding: 4px 10px;
+    border-bottom: 1px dotted var(--rule-strong);
+  }
+
+  .mini-calendar {
+    background: var(--parchment-dark);
+    border: 1px solid var(--rule-strong);
+    border-radius: 2px;
+    padding: 12px;
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  .mini-calendar.open { display: block; }
+
+  .cal-month-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .cal-month-label {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: var(--ink-mid);
+  }
+
+  .cal-nav-sm {
+    background: none;
+    border: none;
+    font-family: serif;
+    font-size: 16px;
+    color: var(--ink-mid);
+    cursor: pointer;
+    padding: 0 6px;
+  }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+
+  .cal-dow {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    color: var(--ink-light);
+    text-align: center;
+    padding: 2px 0;
+  }
+
+  .cal-day {
+    text-align: center;
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    color: var(--ink-mid);
+    padding: 4px 2px;
+    cursor: pointer;
+    border-radius: 2px;
+    position: relative;
+    transition: background 0.1s;
+  }
+
+  .cal-day:hover { background: var(--parchment-deep); }
+  .cal-day.active { background: var(--red-sin); color: #f5efe3; font-weight: 500; }
+  .cal-day.today-marker { border-bottom: 2px solid var(--gold); }
+
+  .cal-dot {
+    display: block;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--red-mid);
+    margin: 1px auto 0;
+  }
+
+  /* ——— LEDGER RULE LINE ——— */
+  .ledger-header {
+    display: flex;
+    border-top: 1.5px solid var(--rule-strong);
+    border-bottom: 1px solid var(--rule-strong);
+    padding: 5px 0;
+    margin-bottom: 2px;
+  }
+
+  .ledger-head-sin {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--ink-light);
+    text-align: center;
+    width: 38px;
+    flex-shrink: 0;
+  }
+
+  .ledger-head-name {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--ink-light);
+    flex: 1;
+    padding-left: 4px;
+  }
+
+  .ledger-head-marks {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    color: var(--ink-light);
+    text-align: right;
+    width: 38px;
+    flex-shrink: 0;
+  }
+
+  /* ——— SIN ROW ——— */
+  .sin-row {
+    display: flex;
+    border-bottom: 1px solid var(--rule);
+    min-height: 64px;
+    align-items: stretch;
+  }
+
+  .sin-letter {
+    font-family: 'IM Fell English', serif;
+    font-size: 28px;
+    color: var(--red-sin);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px solid var(--rule);
+    width: 38px;
+    flex-shrink: 0;
+    font-style: italic;
+  }
+
+  .sin-name-col {
+    padding: 8px 10px;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-right: 1px solid var(--rule);
+  }
+
+  .sin-name {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 13px;
+    letter-spacing: 0.05em;
+    color: var(--ink-mid);
+  }
+
+  .sin-desc {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 10px;
+    color: var(--ink-light);
+    margin-top: 1px;
+    line-height: 1.3;
+  }
+
+  /* ——— DOT CELL ——— */
+  .dot-cell {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 10px 8px;
+    cursor: pointer;
+    min-height: 64px;
+    width: 100px;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .sin-dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--ink);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .sin-dot.has-note { background: var(--red-sin); }
+
+  /* ——— SCROLLABLE CONTENT AREA ——— */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 16px 18px 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ——— BOTTOM NAV ——— */
+  .bottom-nav {
+    display: flex;
+    border-top: 1.5px solid var(--rule-strong);
+    background: var(--parchment-dark);
+    flex-shrink: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    position: relative;
+    z-index: 10;
+  }
+
+  .bottom-nav-btn {
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 10px 4px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    transition: background 0.12s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .bottom-nav-btn:active { background: var(--parchment-deep); }
+
+  .bottom-nav-icon {
+    font-size: 18px;
+    line-height: 1;
+    color: var(--ink-light);
+    transition: color 0.15s;
+  }
+
+  .bottom-nav-label {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--ink-light);
+    transition: color 0.15s;
+  }
+
+  .bottom-nav-btn.active .bottom-nav-icon,
+  .bottom-nav-btn.active .bottom-nav-label { color: var(--red-sin); }
+
+  /* ——— VIEW TABS (hidden — replaced by bottom nav) ——— */
+  .view-tabs { display: none; }
+
+  /* ——— VIEWS ——— */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ——— WEEKLY SECTION ——— */
+  .week-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .week-label {
+    font-family: 'IM Fell English', serif;
+    font-size: 16px;
+    color: var(--ink);
+    text-align: center;
+    flex: 1;
+    padding: 0 12px;
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--parchment-dark);
+    border: 1px solid var(--rule-strong);
+    border-radius: 2px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+
+  .stat-letter {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--red-sin);
+    display: block;
+  }
+
+  .stat-count {
+    font-family: 'Inter', sans-serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+    display: block;
+    margin: 4px 0 2px;
+  }
+
+  .stat-name {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    color: var(--ink-light);
+    display: block;
+  }
+
+  .chart-wrap {
+    background: var(--parchment-dark);
+    border: 1px solid var(--rule-strong);
+    border-radius: 2px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  .chart-title {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--ink-mid);
+    margin-bottom: 12px;
+  }
+
+  /* ——— MONTHLY ——— */
+  .month-heatmap {
+    background: var(--parchment-dark);
+    border: 1px solid var(--rule-strong);
+    border-radius: 2px;
+    padding: 16px;
+    margin-bottom: 16px;
+    overflow-x: auto;
+  }
+
+  .heatmap-grid {
+    display: grid;
+    grid-template-columns: 80px repeat(31, 1fr);
+    gap: 2px;
+    min-width: 480px;
+  }
+
+  .hm-label {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 9px;
+    letter-spacing: 0.07em;
+    color: var(--ink-light);
+    display: flex;
+    align-items: center;
+    padding-right: 6px;
+  }
+
+  .hm-day-header {
+    font-family: 'Inter', sans-serif;
+    font-size: 8px;
+    color: var(--ink-light);
+    text-align: center;
+    padding: 2px 0;
+    font-weight: 300;
+  }
+
+  .hm-cell {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 1px;
+    cursor: pointer;
+    transition: transform 0.1s;
+    min-width: 14px;
+  }
+
+  .hm-cell:hover { transform: scale(1.3); }
+
+  /* ——— MODAL ——— */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--parchment);
+    border-radius: 12px 12px 0 0;
+    border-top: 1.5px solid var(--rule-strong);
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+    width: 100%;
+    max-width: 520px;
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--rule-strong);
+    margin: 0 auto 20px;
+  }
+
+  .modal-content { position: relative; z-index: 1; }
+
+  .modal-sin {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--red-sin);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .modal-title {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 16px;
+    color: var(--ink);
+    margin-bottom: 4px;
+    letter-spacing: 0.06em;
+  }
+
+  .modal-date {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 12px;
+    color: var(--ink-light);
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--rule-strong);
+  }
+
+  .modal-label {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--ink-light);
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .modal-textarea {
+    width: 100%;
+    min-height: 90px;
+    background: var(--parchment-dark);
+    border: 1px solid var(--rule-strong);
+    border-radius: 2px;
+    padding: 10px 12px;
+    font-family: 'IM Fell English', serif;
+    font-size: 14px;
+    color: var(--ink);
+    resize: vertical;
+    line-height: 1.6;
+    margin-bottom: 12px;
+  }
+
+  .modal-textarea:focus { outline: none; border-color: var(--red-sin); }
+  .modal-textarea::placeholder { color: var(--ink-light); font-style: italic; }
+
+  .modal-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary {
+    background: var(--red-sin);
+    border: none;
+    border-radius: 4px;
+    padding: 12px 22px;
+    font-family: 'IM Fell English SC', serif;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: var(--parchment);
+    cursor: pointer;
+    min-height: 44px;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.12s;
+  }
+
+  .btn-primary:active { background: #6b1212; }
+
+  .btn-ghost {
+    background: none;
+    border: 1px solid var(--rule-strong);
+    border-radius: 4px;
+    padding: 12px 18px;
+    font-family: 'IM Fell English SC', serif;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: var(--ink-mid);
+    cursor: pointer;
+    min-height: 44px;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.12s;
+  }
+
+  .btn-ghost:active { background: var(--parchment-deep); }
+
+  .mic-btn {
+    background: none;
+    border: 1px solid var(--rule-strong);
+    border-radius: 4px;
+    padding: 12px 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink-mid);
+    font-family: 'IM Fell English SC', serif;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    min-height: 44px;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.12s, border-color 0.12s;
+  }
+
+  .mic-btn:active { background: var(--parchment-deep); }
+  .mic-btn.recording { border-color: var(--red-sin); color: var(--red-sin); background: rgba(139,26,26,0.06); }
+  .mic-icon { font-size: 16px; }
+
+  .btn-delete {
+    background: none;
+    border: none;
+    font-family: 'IM Fell English SC', serif;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--ink-light);
+    cursor: pointer;
+    margin-left: auto;
+    padding: 8px 4px;
+    text-decoration: underline;
+    min-height: 44px;
+  }
+
+  .btn-delete:active { color: var(--red-sin); }
+
+  .modal-close {
+    position: absolute;
+    top: 28px;
+    right: 16px;
+    background: none;
+    border: none;
+    font-size: 22px;
+    color: var(--ink-light);
+    cursor: pointer;
+    line-height: 1;
+    z-index: 2;
+    padding: 6px;
+    min-width: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-close:active { color: var(--ink); }
+
+  /* ——— NOTES LIST ——— */
+  .notes-list {
+    margin-top: 12px;
+    max-height: 120px;
+    overflow-y: auto;
+    border-top: 1px solid var(--rule);
+    padding-top: 10px;
+  }
+
+  .note-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px dotted var(--rule);
+  }
+
+  .note-item:last-child { border-bottom: none; }
+
+  .note-dot-preview {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--red-sin);
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+
+  .note-text {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 12px;
+    color: var(--ink-mid);
+    line-height: 1.4;
+    flex: 1;
+  }
+
+  .note-del {
+    background: none;
+    border: none;
+    color: var(--ink-light);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0 2px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .note-del:hover { color: var(--red-sin); }
+
+  /* ——— FOOTER ——— */
+  .page-footer {
+    text-align: center;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+    margin-top: 8px;
+  }
+
+  .page-footer p {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 11px;
+    color: var(--ink-light);
+    line-height: 1.6;
+  }
+
+  .total-badge {
+    display: inline-block;
+    background: var(--red-sin);
+    color: var(--parchment);
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 1px 7px;
+    border-radius: 10px;
+    vertical-align: middle;
+  }
+
+  /* ——— TREND ——— */
+  .trend-section {
+    margin-top: 16px;
+  }
+
+  .trend-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .trend-sin-label {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--ink-mid);
+    width: 80px;
+    flex-shrink: 0;
+  }
+
+  .trend-bar-track {
+    flex: 1;
+    height: 10px;
+    background: var(--parchment-deep);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+
+  .trend-bar-fill {
+    height: 100%;
+    background: var(--red-sin);
+    border-radius: 1px;
+    transition: width 0.4s ease;
+  }
+
+  .trend-count {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    color: var(--ink-mid);
+    width: 20px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* ——— QUOTE ——— */
+  .franklin-quote {
+    background: var(--parchment-dark);
+    border-left: 3px solid var(--red-sin);
+    padding: 12px 16px;
+    margin-bottom: 24px;
+    border-radius: 0 2px 2px 0;
+  }
+
+  .franklin-quote p {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 13px;
+    color: var(--ink-mid);
+    line-height: 1.6;
+  }
+
+  .franklin-quote cite {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--ink-light);
+    display: block;
+    margin-top: 6px;
+  }
+
+  /* ——— EMPTY STATE ——— */
+  .empty-day {
+    text-align: center;
+    padding: 12px;
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 12px;
+    color: var(--ink-light);
+  }
+</style>
+</head>
+<body>
+
+<div class="book">
+  <div class="page-content">
+
+    <header class="book-header">
+      <p class="book-title">The Daily Examen</p>
+      <h1 class="book-subtitle">a project of <span>sanctification</span> through the spirit</h1>
+    </header>
+
+    <!-- VIEW TABS (hidden - bottom nav used instead) -->
+    <div class="view-tabs" role="tablist">
+      <button class="view-tab active" onclick="switchView('daily')" role="tab" aria-selected="true">Daily Ledger</button>
+      <button class="view-tab" onclick="switchView('weekly')" role="tab">Weekly Review</button>
+      <button class="view-tab" onclick="switchView('monthly')" role="tab">Monthly Record</button>
+    </div>
+
+    <div class="scroll-area" id="scroll-area">
+
+    <!-- ════════════════ DAILY VIEW ════════════════ -->
+    <div id="view-daily" class="view active">
+
+      <!-- Date navigation -->
+      <div class="nav-row">
+        <button class="nav-btn" onclick="changeDay(-1)" aria-label="Previous day">←</button>
+        <div class="date-display">
+          <div class="date-day" id="day-of-week"></div>
+          <div class="date-full" id="date-display"></div>
+          <button class="today-btn" onclick="goToToday()" id="today-btn" style="display:none">return to today</button>
+        </div>
+        <button class="nav-btn" onclick="changeDay(1)" aria-label="Next day">→</button>
+      </div>
+
+      <!-- Calendar toggle -->
+      <div class="calendar-toggle">
+        <button class="cal-toggle-btn" onclick="toggleCalendar()">▾ calendar</button>
+      </div>
+      <div class="mini-calendar" id="mini-calendar">
+        <div class="cal-month-nav">
+          <button class="cal-nav-sm" onclick="calChangeMonth(-1)">‹</button>
+          <span class="cal-month-label" id="cal-month-label"></span>
+          <button class="cal-nav-sm" onclick="calChangeMonth(1)">›</button>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+
+      <!-- Ledger header -->
+      <div class="ledger-header" aria-hidden="true">
+        <div class="ledger-head-sin">Sin</div>
+        <div class="ledger-head-name">Name &amp; Nature</div>
+        <div class="ledger-head-marks">Marks</div>
+      </div>
+
+      <!-- Sin rows -->
+      <div id="sin-ledger" role="grid" aria-label="Daily sin tracker"></div>
+
+      <!-- Day total -->
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0 0;border-top:2px solid var(--rule-strong);margin-top:4px;">
+        <span style="font-family:'IM Fell English SC',serif;font-size:10px;letter-spacing:0.1em;color:var(--ink-light);">Total faults this day</span>
+        <span class="total-badge" id="day-total">0</span>
+      </div>
+
+      <div class="franklin-quote" style="margin-top:24px;">
+        <p id="daily-quote">"I was surprised to find myself so much fuller of faults than I had imagined."</p>
+        <cite>— Benjamin Franklin, Autobiography</cite>
+      </div>
+
+    </div>
+
+    <!-- ════════════════ WEEKLY VIEW ════════════════ -->
+    <div id="view-weekly" class="view">
+
+      <div class="week-nav">
+        <button class="nav-btn" onclick="changeWeek(-1)" aria-label="Previous week">←</button>
+        <div class="week-label" id="week-label"></div>
+        <button class="nav-btn" onclick="changeWeek(1)" aria-label="Next week">→</button>
+      </div>
+
+      <!-- Per-sin counts -->
+      <div class="stat-grid" id="weekly-stats" aria-label="Weekly sin totals"></div>
+
+      <!-- Weekly bar chart -->
+      <div class="chart-wrap">
+        <div class="chart-title">Faults by Day</div>
+        <div style="position:relative;height:200px;">
+          <canvas id="weekly-chart" role="img" aria-label="Bar chart of total faults per day this week"></canvas>
+        </div>
+      </div>
+
+      <!-- Weekly by sin bar chart -->
+      <div class="chart-wrap">
+        <div class="chart-title">Faults by Sin</div>
+        <div style="position:relative;height:220px;">
+          <canvas id="sin-chart" role="img" aria-label="Bar chart of total faults per sin this week"></canvas>
+        </div>
+      </div>
+
+      <!-- Trend bars -->
+      <div class="chart-wrap">
+        <div class="chart-title">Cumulative Proportion</div>
+        <div class="trend-section" id="trend-bars"></div>
+      </div>
+
+    </div>
+
+    <!-- ════════════════ MONTHLY VIEW ════════════════ -->
+    <div id="view-monthly" class="view">
+
+      <div class="week-nav">
+        <button class="nav-btn" onclick="changeMonth(-1)" aria-label="Previous month">←</button>
+        <div class="week-label" id="month-label"></div>
+        <button class="nav-btn" onclick="changeMonth(1)" aria-label="Next month">→</button>
+      </div>
+
+      <!-- Monthly totals -->
+      <div class="stat-grid" id="monthly-stats" style="margin-bottom:16px;"></div>
+
+      <!-- Heatmap -->
+      <div class="chart-wrap">
+        <div class="chart-title">Heatmap — Faults by Sin and Day</div>
+        <div class="month-heatmap">
+          <div class="heatmap-grid" id="heatmap-grid"></div>
+        </div>
+      </div>
+
+      <!-- Monthly trend line chart -->
+      <div class="chart-wrap">
+        <div class="chart-title">Daily Total — 30-Day Arc</div>
+        <div style="position:relative;height:200px;">
+          <canvas id="monthly-chart" role="img" aria-label="Line chart of daily fault totals this month"></canvas>
+        </div>
+      </div>
+
+      <!-- Virtue progress -->
+      <div class="chart-wrap">
+        <div class="chart-title">Month-over-Month Change (vs. prior month)</div>
+        <div id="mom-comparison" style="font-family:'IM Fell English',serif;font-style:italic;font-size:13px;color:var(--ink-light);padding:8px 0;">Insufficient data for comparison.</div>
+      </div>
+
+    </div>
+
+    </div><!-- end scroll-area -->
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav" role="navigation" aria-label="Main navigation">
+      <button class="bottom-nav-btn active" id="nav-daily" onclick="switchView('daily')" aria-label="Daily Ledger">
+        <span class="bottom-nav-icon">📖</span>
+        <span class="bottom-nav-label">Daily</span>
+      </button>
+      <button class="bottom-nav-btn" id="nav-weekly" onclick="switchView('weekly')" aria-label="Weekly Review">
+        <span class="bottom-nav-icon">📊</span>
+        <span class="bottom-nav-label">Weekly</span>
+      </button>
+      <button class="bottom-nav-btn" id="nav-monthly" onclick="switchView('monthly')" aria-label="Monthly Record">
+        <span class="bottom-nav-icon">🗓</span>
+        <span class="bottom-nav-label">Monthly</span>
+      </button>
+    </nav>
+
+  </div><!-- end page-content -->
+
+<!-- ════════════════ NOTE MODAL ════════════════ -->
+<div class="modal-overlay" id="note-modal" role="dialog" aria-modal="true" aria-label="Add note for sin">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()" aria-label="Close">×</button>
+    <div class="modal-content">
+      <div class="modal-sin" id="modal-sin-label"></div>
+      <div class="modal-title" id="modal-sin-name"></div>
+      <div class="modal-date" id="modal-date"></div>
+
+      <label class="modal-label" for="note-textarea">Confess the nature of this fault</label>
+      <textarea class="modal-textarea" id="note-textarea" placeholder="Describe the transgression…" rows="4"></textarea>
+
+      <div class="modal-actions">
+        <button class="btn-primary" onclick="saveNote()">Mark &amp; Record</button>
+        <button class="mic-btn" id="mic-btn" onclick="toggleMic()">
+          <span class="mic-icon">🎙</span>
+          <span id="mic-label">Speak</span>
+        </button>
+        <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn-delete" id="delete-dot-btn" onclick="deleteDot()" style="display:none">Remove mark</button>
+      </div>
+
+      <!-- Existing notes for this sin+day -->
+      <div id="existing-notes-wrap" style="display:none">
+        <div style="margin-top:14px;font-family:'IM Fell English SC',serif;font-size:9px;letter-spacing:0.1em;color:var(--ink-light);">Prior marks this day</div>
+        <div class="notes-list" id="existing-notes"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA MODEL
+// ═══════════════════════════════════════════
+
+const SINS = [
+  { key: 'P', name: 'Pride',    desc: 'Excessive belief in one\'s own abilities',    latin: 'Superbia' },
+  { key: 'G', name: 'Greed',    desc: 'Desire for material wealth beyond one\'s need', latin: 'Avaritia' },
+  { key: 'L', name: 'Lust',     desc: 'Excessive craving for pleasures of the body',  latin: 'Luxuria'  },
+  { key: 'E', name: 'Envy',     desc: 'Desire for others\' traits, status, or fortune', latin: 'Invidia' },
+  { key: 'G2','name': 'Gluttony', key2: 'Gl', desc: 'Overindulgence and overconsumption', latin: 'Gula' },
+  { key: 'W', name: 'Wrath',    desc: 'Inordinate and uncontrolled feelings of anger', latin: 'Ira'     },
+  { key: 'S', name: 'Sloth',    desc: 'Failure to act and utilize one\'s talents',    latin: 'Acedia'  },
+];
+
+// Normalize: ensure unique keys
+SINS[4].key = 'Gl';
+
+// Storage key prefix
+const STORE_KEY = 'sins_tracker_v1_';
+
+function dateKey(dateObj) {
+  return dateObj.toISOString().split('T')[0];
+}
+
+function loadDay(dateObj) {
+  const key = STORE_KEY + dateKey(dateObj);
+  try {
+    return JSON.parse(localStorage.getItem(key)) || {};
+  } catch(e) { return {}; }
+}
+
+function saveDay(dateObj, data) {
+  const key = STORE_KEY + dateKey(dateObj);
+  localStorage.setItem(key, JSON.stringify(data));
+}
+
+// data structure for a day:
+// { P: [{note: '...', ts: ...}, ...], G: [...], ... }
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let currentDate = new Date();
+currentDate.setHours(0,0,0,0);
+const today = new Date();
+today.setHours(0,0,0,0);
+
+let currentWeekOffset = 0;
+let currentMonthOffset = 0;
+let calViewDate = new Date(currentDate);
+let calOpen = false;
+
+let modalSinKey = null;
+let modalDotIndex = null; // null = new dot, number = editing existing
+let recognition = null;
+let isRecording = false;
+
+let weeklyChartInst = null;
+let sinChartInst = null;
+let monthlyChartInst = null;
+
+// ═══════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DAYS_SHORT = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+function formatDate(d) {
+  return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+}
+
+function isSameDay(a, b) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function addDays(d, n) {
+  const r = new Date(d);
+  r.setDate(r.getDate() + n);
+  return r;
+}
+
+// Get Monday of the week containing d
+function weekStart(d) {
+  const day = d.getDay();
+  const diff = (day === 0) ? -6 : 1 - day;
+  return addDays(d, diff);
+}
+
+function sinIndex(key) {
+  return SINS.findIndex(s => s.key === key);
+}
+
+function getDayData(d) {
+  return loadDay(d);
+}
+
+function countDay(d) {
+  const data = getDayData(d);
+  let total = 0;
+  SINS.forEach(s => { total += (data[s.key] || []).length; });
+  return total;
+}
+
+// ═══════════════════════════════════════════
+// DAILY VIEW
+// ═══════════════════════════════════════════
+function renderDaily() {
+  const isToday = isSameDay(currentDate, today);
+  document.getElementById('day-of-week').textContent = DAYS[currentDate.getDay()];
+  const dd = document.getElementById('date-display');
+  dd.textContent = formatDate(currentDate);
+  dd.className = 'date-full' + (isToday ? ' today' : '');
+  document.getElementById('today-btn').style.display = isToday ? 'none' : 'block';
+
+  const data = getDayData(currentDate);
+  const ledger = document.getElementById('sin-ledger');
+  ledger.innerHTML = '';
+
+  let dayTotal = 0;
+  SINS.forEach(sin => {
+    const dots = data[sin.key] || [];
+    dayTotal += dots.length;
+    const row = document.createElement('div');
+    row.className = 'sin-row';
+    row.setAttribute('role', 'row');
+
+    const letterDiv = document.createElement('div');
+    letterDiv.className = 'sin-letter';
+    letterDiv.textContent = sin.key.length > 1 ? sin.key[0] : sin.key;
+    row.appendChild(letterDiv);
+
+    const nameDiv = document.createElement('div');
+    nameDiv.className = 'sin-name-col';
+    nameDiv.innerHTML = `<div class="sin-name">${sin.name}</div><div class="sin-desc">${sin.desc}</div>`;
+    row.appendChild(nameDiv);
+
+    // marks cell — flex layout, mobile touch-friendly
+    const marksDiv = document.createElement('div');
+    marksDiv.className = 'dot-cell';
+    marksDiv.setAttribute('role', 'gridcell');
+    marksDiv.setAttribute('aria-label', `${sin.name}: ${dots.length} marks`);
+
+    dots.forEach((dot, i) => {
+      const d = document.createElement('div');
+      d.className = 'sin-dot' + (dot.note ? ' has-note' : '');
+      d.title = dot.note ? dot.note : 'Tap to add note';
+      d.setAttribute('tabindex', '0');
+      d.setAttribute('role', 'button');
+      d.setAttribute('aria-label', (dot.note ? 'Edit note: ' + dot.note : 'Mark — tap to add note'));
+      d.onclick = (e) => { e.stopPropagation(); openModal(sin.key, i); };
+      d.onkeydown = (e) => { if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(sin.key, i); }};
+      marksDiv.appendChild(d);
+    });
+
+    // Add new mark button — 44px min touch target
+    const addBtn = document.createElement('button');
+    addBtn.innerHTML = '<span style="font-size:20px;line-height:1;color:var(--ink-light)">+</span>';
+    addBtn.style.cssText = 'background:none;border:1px dashed var(--rule-strong);border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex-shrink:0;-webkit-tap-highlight-color:transparent;';
+    addBtn.setAttribute('aria-label', `Add ${sin.name} mark`);
+    addBtn.onclick = (e) => { e.stopPropagation(); openModal(sin.key, null); };
+    marksDiv.appendChild(addBtn);
+
+    row.appendChild(marksDiv);
+    ledger.appendChild(row);
+  });
+
+  document.getElementById('day-total').textContent = dayTotal;
+  renderCalendar();
+}
+
+function goToToday() {
+  currentDate = new Date(today);
+  renderDaily();
+}
+
+function changeDay(n) {
+  currentDate = addDays(currentDate, n);
+  renderDaily();
+}
+
+// ═══════════════════════════════════════════
+// MINI CALENDAR
+// ═══════════════════════════════════════════
+function toggleCalendar() {
+  calOpen = !calOpen;
+  document.getElementById('mini-calendar').classList.toggle('open', calOpen);
+  if(calOpen) renderCalendar();
+}
+
+function renderCalendar() {
+  const y = calViewDate.getFullYear(), m = calViewDate.getMonth();
+  document.getElementById('cal-month-label').textContent = MONTHS[m] + ' ' + y;
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = '';
+
+  DAYS_SHORT.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'cal-dow';
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+
+  const firstDay = new Date(y, m, 1).getDay();
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+
+  for(let i = 0; i < firstDay; i++) {
+    grid.appendChild(document.createElement('div'));
+  }
+
+  for(let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(y, m, day);
+    const el = document.createElement('div');
+    el.className = 'cal-day';
+    if(isSameDay(d, currentDate)) el.classList.add('active');
+    if(isSameDay(d, today)) el.classList.add('today-marker');
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-label', formatDate(d));
+
+    el.innerHTML = `<span>${day}</span>`;
+    const cnt = countDay(d);
+    if(cnt > 0) {
+      const dot = document.createElement('span');
+      dot.className = 'cal-dot';
+      dot.title = cnt + ' faults';
+      el.appendChild(dot);
+    }
+
+    el.onclick = () => { currentDate = d; renderDaily(); };
+    el.onkeydown = e => { if(e.key==='Enter'||e.key===' '){currentDate=d;renderDaily();} };
+    grid.appendChild(el);
+  }
+}
+
+function calChangeMonth(n) {
+  calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() + n, 1);
+  renderCalendar();
+}
+
+// ═══════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════
+function openModal(sinKey, dotIndex) {
+  const sin = SINS.find(s => s.key === sinKey);
+  modalSinKey = sinKey;
+  modalDotIndex = dotIndex;
+
+  document.getElementById('modal-sin-label').textContent = sin.latin;
+  document.getElementById('modal-sin-name').textContent = sin.name;
+  document.getElementById('modal-date').textContent = DAYS[currentDate.getDay()] + ', ' + formatDate(currentDate);
+
+  const data = getDayData(currentDate);
+  const dots = data[sinKey] || [];
+
+  const textarea = document.getElementById('note-textarea');
+  textarea.value = '';
+
+  const delBtn = document.getElementById('delete-dot-btn');
+  delBtn.style.display = (dotIndex !== null) ? 'inline-block' : 'none';
+
+  if(dotIndex !== null && dots[dotIndex]) {
+    textarea.value = dots[dotIndex].note || '';
+  }
+
+  // Show existing notes (other than the one being edited)
+  const othersWrap = document.getElementById('existing-notes-wrap');
+  const othersDiv = document.getElementById('existing-notes');
+  othersDiv.innerHTML = '';
+  const others = dots.filter((_, i) => i !== dotIndex);
+  if(others.length > 0) {
+    othersWrap.style.display = 'block';
+    others.forEach((dot, i) => {
+      const item = document.createElement('div');
+      item.className = 'note-item';
+      const actualIndex = dots.indexOf(dot);
+      item.innerHTML = `<div class="note-dot-preview"></div>
+        <div class="note-text">${dot.note || '<em style="color:var(--ink-light)">No note</em>'}</div>
+        <button class="note-del" aria-label="Delete this mark" onclick="deleteDotByIndex('${sinKey}',${actualIndex})">×</button>`;
+      othersDiv.appendChild(item);
+    });
+  } else {
+    othersWrap.style.display = 'none';
+  }
+
+  document.getElementById('note-modal').classList.add('open');
+  setTimeout(() => textarea.focus(), 50);
+}
+
+function closeModal() {
+  document.getElementById('note-modal').classList.remove('open');
+  stopMic();
+  modalSinKey = null;
+  modalDotIndex = null;
+}
+
+function saveNote() {
+  if(!modalSinKey) return;
+  const data = getDayData(currentDate);
+  if(!data[modalSinKey]) data[modalSinKey] = [];
+  const note = document.getElementById('note-textarea').value.trim();
+  const entry = { note, ts: Date.now() };
+
+  if(modalDotIndex !== null) {
+    data[modalSinKey][modalDotIndex] = entry;
+  } else {
+    data[modalSinKey].push(entry);
+  }
+
+  saveDay(currentDate, data);
+  closeModal();
+  renderDaily();
+}
+
+function deleteDot() {
+  if(modalSinKey === null || modalDotIndex === null) return;
+  deleteDotByIndex(modalSinKey, modalDotIndex);
+  closeModal();
+}
+
+function deleteDotByIndex(sinKey, index) {
+  const data = getDayData(currentDate);
+  if(!data[sinKey]) return;
+  data[sinKey].splice(index, 1);
+  saveDay(currentDate, data);
+  closeModal();
+  renderDaily();
+}
+
+// Close modal on overlay click
+document.getElementById('note-modal').addEventListener('click', function(e) {
+  if(e.target === this) closeModal();
+});
+
+// Keyboard: escape
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') closeModal();
+});
+
+// ═══════════════════════════════════════════
+// SPEECH TO TEXT
+// ═══════════════════════════════════════════
+function toggleMic() {
+  if(isRecording) {
+    stopMic();
+  } else {
+    startMic();
+  }
+}
+
+function startMic() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SpeechRecognition) {
+    alert('Speech recognition is not supported in this browser. Try Chrome.');
+    return;
+  }
+  recognition = new SpeechRecognition();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = 'en-US';
+
+  const textarea = document.getElementById('note-textarea');
+  const startText = textarea.value;
+
+  recognition.onresult = function(event) {
+    let interim = '';
+    let final = startText;
+    for(let i = event.resultIndex; i < event.results.length; i++) {
+      if(event.results[i].isFinal) {
+        final += event.results[i][0].transcript + ' ';
+      } else {
+        interim += event.results[i][0].transcript;
+      }
+    }
+    textarea.value = final + interim;
+  };
+
+  recognition.onerror = function() { stopMic(); };
+  recognition.onend = function() { isRecording = false; updateMicUI(); };
+
+  recognition.start();
+  isRecording = true;
+  updateMicUI();
+}
+
+function stopMic() {
+  if(recognition) {
+    try { recognition.stop(); } catch(e) {}
+    recognition = null;
+  }
+  isRecording = false;
+  updateMicUI();
+}
+
+function updateMicUI() {
+  const btn = document.getElementById('mic-btn');
+  const lbl = document.getElementById('mic-label');
+  if(isRecording) {
+    btn.classList.add('recording');
+    lbl.textContent = 'Stop';
+  } else {
+    btn.classList.remove('recording');
+    lbl.textContent = 'Speak';
+  }
+}
+
+// ═══════════════════════════════════════════
+// WEEKLY VIEW
+// ═══════════════════════════════════════════
+function renderWeekly() {
+  const baseMonday = weekStart(today);
+  const monday = addDays(baseMonday, currentWeekOffset * 7);
+  const sunday = addDays(monday, 6);
+
+  document.getElementById('week-label').textContent =
+    formatDate(monday) + ' — ' + formatDate(sunday);
+
+  // Aggregate data
+  const weekDays = [];
+  const sinTotals = {};
+  SINS.forEach(s => { sinTotals[s.key] = 0; });
+  const dayTotals = [];
+
+  for(let i = 0; i < 7; i++) {
+    const d = addDays(monday, i);
+    weekDays.push(d);
+    const data = getDayData(d);
+    let dt = 0;
+    SINS.forEach(s => {
+      const cnt = (data[s.key] || []).length;
+      sinTotals[s.key] += cnt;
+      dt += cnt;
+    });
+    dayTotals.push(dt);
+  }
+
+  // Stat cards
+  const statsEl = document.getElementById('weekly-stats');
+  statsEl.innerHTML = '';
+  SINS.forEach(sin => {
+    const card = document.createElement('div');
+    card.className = 'stat-card';
+    card.innerHTML = `<span class="stat-letter">${sin.key[0]}</span>
+      <span class="stat-count">${sinTotals[sin.key]}</span>
+      <span class="stat-name">${sin.name}</span>`;
+    statsEl.appendChild(card);
+  });
+
+  // Day-by-day chart
+  const dayLabels = weekDays.map(d => DAYS_SHORT[d.getDay()]);
+  renderBarChart('weekly-chart', dayLabels, dayTotals, 'Total faults');
+
+  // Sin totals chart
+  const sinLabels = SINS.map(s => s.name);
+  const sinData = SINS.map(s => sinTotals[s.key]);
+  renderBarChart('sin-chart', sinLabels, sinData, 'Faults by sin');
+
+  // Trend bars
+  const total = Object.values(sinTotals).reduce((a,b)=>a+b,0);
+  const trendsEl = document.getElementById('trend-bars');
+  trendsEl.innerHTML = '';
+  SINS.forEach(sin => {
+    const pct = total > 0 ? Math.round((sinTotals[sin.key] / total) * 100) : 0;
+    const row = document.createElement('div');
+    row.className = 'trend-row';
+    row.innerHTML = `<div class="trend-sin-label">${sin.name}</div>
+      <div class="trend-bar-track"><div class="trend-bar-fill" style="width:${pct}%"></div></div>
+      <div class="trend-count">${sinTotals[sin.key]}</div>`;
+    trendsEl.appendChild(row);
+  });
+}
+
+function changeWeek(n) {
+  currentWeekOffset += n;
+  renderWeekly();
+}
+
+function renderBarChart(canvasId, labels, data, label) {
+  const el = document.getElementById(canvasId);
+  if(!el) return;
+
+  // Destroy existing
+  const existing = Chart.getChart(el);
+  if(existing) existing.destroy();
+
+  new Chart(el, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label,
+        data,
+        backgroundColor: 'rgba(139,26,26,0.75)',
+        borderColor: 'rgba(139,26,26,1)',
+        borderWidth: 1,
+        borderRadius: 1,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.parsed.y} fault${ctx.parsed.y !== 1 ? 's' : ''}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: {
+            font: { family: 'IM Fell English', size: 11 },
+            color: '#3d2f22',
+            maxRotation: 30
+          },
+          grid: { color: 'rgba(26,20,16,0.08)' }
+        },
+        y: {
+          beginAtZero: true,
+          ticks: {
+            stepSize: 1,
+            font: { size: 11 },
+            color: '#7a6a58'
+          },
+          grid: { color: 'rgba(26,20,16,0.08)' }
+        }
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════
+// MONTHLY VIEW
+// ═══════════════════════════════════════════
+function renderMonthly() {
+  const d = new Date(today.getFullYear(), today.getMonth() + currentMonthOffset, 1);
+  const y = d.getFullYear(), m = d.getMonth();
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+
+  document.getElementById('month-label').textContent = MONTHS[m] + ' ' + y;
+
+  // Aggregate
+  const sinTotals = {};
+  SINS.forEach(s => { sinTotals[s.key] = 0; });
+  const dayTotals = [];
+  const sinByDay = {}; // sinByDay[sinKey][day] = count
+  SINS.forEach(s => { sinByDay[s.key] = []; });
+
+  for(let day = 1; day <= 31; day++) {
+    if(day <= daysInMonth) {
+      const date = new Date(y, m, day);
+      const data = getDayData(date);
+      let dt = 0;
+      SINS.forEach(s => {
+        const cnt = (data[s.key] || []).length;
+        sinTotals[s.key] += cnt;
+        sinByDay[s.key].push(cnt);
+        dt += cnt;
+      });
+      dayTotals.push(dt);
+    }
+  }
+
+  // Monthly stat cards
+  const statsEl = document.getElementById('monthly-stats');
+  statsEl.innerHTML = '';
+  SINS.forEach(sin => {
+    const card = document.createElement('div');
+    card.className = 'stat-card';
+    card.innerHTML = `<span class="stat-letter">${sin.key[0]}</span>
+      <span class="stat-count">${sinTotals[sin.key]}</span>
+      <span class="stat-name">${sin.name}</span>`;
+    statsEl.appendChild(card);
+  });
+
+  // Heatmap
+  const hg = document.getElementById('heatmap-grid');
+  hg.innerHTML = '';
+
+  // Day headers
+  hg.appendChild(document.createElement('div')); // empty corner
+  for(let day = 1; day <= 31; day++) {
+    const hdr = document.createElement('div');
+    hdr.className = 'hm-day-header';
+    hdr.textContent = day <= daysInMonth ? day : '';
+    hg.appendChild(hdr);
+  }
+
+  const maxVal = Math.max(...SINS.map(s => Math.max(...sinByDay[s.key])), 1);
+
+  SINS.forEach(sin => {
+    const label = document.createElement('div');
+    label.className = 'hm-label';
+    label.textContent = sin.name;
+    hg.appendChild(label);
+
+    for(let day = 1; day <= 31; day++) {
+      const cell = document.createElement('div');
+      cell.className = 'hm-cell';
+      if(day <= daysInMonth) {
+        const val = sinByDay[sin.key][day-1];
+        const intensity = val / maxVal;
+        const alpha = val === 0 ? 0 : 0.1 + intensity * 0.85;
+        cell.style.background = `rgba(139,26,26,${alpha.toFixed(2)})`;
+        cell.title = `${sin.name}, day ${day}: ${val} fault${val!==1?'s':''}`;
+      } else {
+        cell.style.background = 'transparent';
+        cell.style.cursor = 'default';
+      }
+      hg.appendChild(cell);
+    }
+  });
+
+  // Monthly trend line chart
+  const monthEl = document.getElementById('monthly-chart');
+  const existingM = Chart.getChart(monthEl);
+  if(existingM) existingM.destroy();
+
+  new Chart(monthEl, {
+    type: 'line',
+    data: {
+      labels: Array.from({length: daysInMonth}, (_,i) => i+1),
+      datasets: [{
+        label: 'Faults',
+        data: dayTotals,
+        borderColor: '#8b1a1a',
+        backgroundColor: 'rgba(139,26,26,0.08)',
+        borderWidth: 1.5,
+        pointRadius: 3,
+        pointBackgroundColor: '#8b1a1a',
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          ticks: { font: { size: 10 }, color: '#7a6a58' },
+          grid: { color: 'rgba(26,20,16,0.06)' }
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { stepSize: 1, font: { size: 10 }, color: '#7a6a58' },
+          grid: { color: 'rgba(26,20,16,0.06)' }
+        }
+      }
+    }
+  });
+
+  // Month-over-month comparison
+  renderMoMComparison(y, m, sinTotals);
+}
+
+function changeMonth(n) {
+  currentMonthOffset += n;
+  renderMonthly();
+}
+
+function renderMoMComparison(y, m, currentTotals) {
+  const prevY = m === 0 ? y-1 : y;
+  const prevM = m === 0 ? 11 : m-1;
+  const prevDays = new Date(prevY, prevM+1, 0).getDate();
+  const prevTotals = {};
+  SINS.forEach(s => { prevTotals[s.key] = 0; });
+
+  for(let day = 1; day <= prevDays; day++) {
+    const date = new Date(prevY, prevM, day);
+    const data = getDayData(date);
+    SINS.forEach(s => { prevTotals[s.key] += (data[s.key]||[]).length; });
+  }
+
+  const prevTotal = Object.values(prevTotals).reduce((a,b)=>a+b,0);
+  const curTotal = Object.values(currentTotals).reduce((a,b)=>a+b,0);
+
+  const el = document.getElementById('mom-comparison');
+
+  if(prevTotal === 0 && curTotal === 0) {
+    el.innerHTML = '<em>No data recorded in either month.</em>';
+    return;
+  }
+
+  const lines = SINS.map(sin => {
+    const prev = prevTotals[sin.key], cur = currentTotals[sin.key];
+    const diff = cur - prev;
+    const sign = diff > 0 ? '+' : '';
+    const col = diff > 0 ? 'var(--red-sin)' : diff < 0 ? 'green' : 'var(--ink-light)';
+    return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+      <div style="font-family:'IM Fell English SC',serif;font-size:10px;letter-spacing:0.06em;color:var(--ink-mid);width:72px;">${sin.name}</div>
+      <div style="flex:1;font-family:'Inter',sans-serif;font-size:11px;color:var(--ink-light);">${MONTHS[prevM].slice(0,3)}: ${prev} → ${MONTHS[m].slice(0,3)}: ${cur}</div>
+      <div style="font-family:'Inter',sans-serif;font-size:12px;font-weight:500;color:${col};min-width:28px;text-align:right;">${sign}${diff}</div>
+    </div>`;
+  }).join('');
+
+  const overall = curTotal - prevTotal;
+  const overallSign = overall > 0 ? '+' : '';
+  const overallCol = overall > 0 ? 'var(--red-sin)' : overall < 0 ? 'green' : 'var(--ink-light)';
+  const msg = overall < 0
+    ? '"I am persuaded that it was of use to me in acquiring that evenness of temper." — The work of virtue progresses.'
+    : overall === 0 ? 'No change from the prior month.'
+    : 'Vigilance is required. The faults multiply.';
+
+  el.innerHTML = lines +
+    `<div style="border-top:1px solid var(--rule);padding-top:10px;margin-top:6px;display:flex;justify-content:space-between;align-items:center;">
+      <div style="font-family:'IM Fell English SC',serif;font-size:10px;letter-spacing:0.08em;color:var(--ink-light);">Total change</div>
+      <div style="font-family:'Inter',sans-serif;font-size:14px;font-weight:500;color:${overallCol};">${overallSign}${overall}</div>
+    </div>
+    <div style="margin-top:10px;font-family:'IM Fell English',serif;font-style:italic;font-size:12px;color:var(--ink-light);line-height:1.5;">${msg}</div>`;
+}
+
+// ═══════════════════════════════════════════
+// VIEW SWITCHING
+// ═══════════════════════════════════════════
+function switchView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.view-tab').forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected','false'); });
+  document.querySelectorAll('.bottom-nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+
+  const navBtn = document.getElementById('nav-' + name);
+  if(navBtn) navBtn.classList.add('active');
+
+  document.querySelectorAll('.view-tab').forEach(t => {
+    if(t.textContent.toLowerCase().includes(name.slice(0,4))) {
+      t.classList.add('active');
+      t.setAttribute('aria-selected','true');
+    }
+  });
+
+  // Scroll to top when switching views
+  const sa = document.getElementById('scroll-area');
+  if(sa) sa.scrollTop = 0;
+
+  if(name === 'weekly') renderWeekly();
+  if(name === 'monthly') renderMonthly();
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+calViewDate = new Date(today);
+renderDaily();
+</script>
+</body>
+</html>
